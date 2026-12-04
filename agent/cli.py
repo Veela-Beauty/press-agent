@@ -212,6 +212,27 @@ def usage():
 
 
 @setup.command()
+def bench_sleep():
+    """Every minute, put idle benches marked sleep_when_idle to sleep and wake them on traffic."""
+    from crontab import CronTab
+
+    script_directory = os.path.dirname(__file__)
+    agent_directory = os.path.dirname(os.path.dirname(script_directory))
+    logs_directory = os.path.join(agent_directory, "logs")
+    script = os.path.join(script_directory, "bench_sleep.py")
+    stdout = os.path.join(logs_directory, "bench_sleep.log")
+    stderr = os.path.join(logs_directory, "bench_sleep.error.log")
+
+    cron = CronTab(user=True)
+    command = f"cd {agent_directory} && {sys.executable} {script} 1>> {stdout} 2>> {stderr}"
+
+    if command not in str(cron):
+        job = cron.new(command=command)
+        job.minute.every(1)
+        cron.write()
+
+
+@setup.command()
 def registry():
     Server().setup_registry()
 
